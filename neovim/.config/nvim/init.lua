@@ -103,20 +103,28 @@ end
 --  To use a password-protected server, set `password` (and optionally
 --  `username`, defaults to "opencode"). Override `base_url` for a custom
 --  hostname/port, e.g. a TUI-launched server on a random port.
+--  Override `picker` with any table exposing
+--  `select(anchor_win, items, opts, on_choice)` to swap the default docked
+--  picker (lua/opencode_picker.lua) for your own.
 require('opencode_client').setup({
   base_url = 'http://localhost:4096',
   -- password = os.getenv('OPENCODE_SERVER_PASSWORD'),
 })
 
--- Bind to a key (e.g., <leader>ao for "Agent OpenCode")
+-- Open the floating query window (e.g. <leader>ao for "Agent OpenCode").
+-- Normal mode: no selection. Visual mode: sends the highlighted lines.
 vim.keymap.set('n', '<leader>ao', function()
   require('opencode_client').query_agent()
-end, { desc = 'Query OpenCode Agent with context' })
+end, { desc = 'Query OpenCode Agent' })
 
--- Multi-line floating prompt (e.g. <leader>aq for "Agent Query")
-vim.keymap.set('n', '<leader>aq', function()
-  require('opencode_client').query_agent_multiline()
-end, { desc = 'Query OpenCode Agent (multi-line float)' })
+vim.keymap.set('x', '<leader>ao', function()
+  require('opencode_client').query_agent_visual()
+end, { desc = 'Query OpenCode Agent with selection' })
+
+-- Switch/reselect the active session (e.g. <leader>as for "Agent Switch")
+vim.keymap.set('n', '<leader>as', function()
+  require('opencode_client').switch_session()
+end, { desc = 'Switch OpenCode Session' })
 
 -- Reset session association (e.g., <leader>ad for "Agent Disconnect")
 vim.keymap.set('n', '<leader>ad', function()
