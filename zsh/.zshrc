@@ -135,6 +135,48 @@ else
 fi
 
 # -----------------------------------------------------------------------------
+# Remote container helpers.
+#
+# Connect to and copy data from/to a container running on a remote node.
+# The container name/shell are machine-specific and defined via the
+# $CONTAINER_NAME (required) and $CONTAINER_SHELL env vars (see ~/.ec2_envvars).
+# Host completion uses zsh's built-in `_hosts` completer (reads known_hosts,
+# /etc/hosts).
+# -----------------------------------------------------------------------------
+
+container_ssh() {
+  if [[ -z $CONTAINER_NAME ]]; then
+    echo "container_ssh: \$CONTAINER_NAME is not set (define it in ~/.ec2_envvars)" >&2
+    return 1
+  fi
+  local host=$1 session=$2 shell=${CONTAINER_SHELL:-zsh}
+  if [[ -z $host ]]; then
+    echo "usage: container_ssh <host> [shpool session]" >&2
+    return 1
+  fi
+  if [[ -n $session ]]; then
+    ssh -t "$host" "docker exec -it $CONTAINER_NAME shpool attach -f $session"
+  else
+    ssh -t "$host" "docker exec -it $CONTAINER_NAME $shell"
+  fi
+}
+
+container_rsync() {
+  if [[ -z $CONTAINER_NAME ]]; then
+    echo "container_rsync: \$CONTAINER_NAME is not set (define it in ~/.ec2_envvars)" >&2
+    return 1
+  fi
+  if [[ $# -lt 2 ]]; then
+    echo "usage: container_rsync <from> <to> [rsync options...]" >&2
+    return 1
+  fi
+  rsync -e ssh --rsync-path="docker exec -i $CONTAINER_NAME rsync" "$@"
+}
+
+compdef '_arguments "1:host:_hosts" "2:shpool session:"' container_ssh
+compdef _rsync container_rsync
+
+# -----------------------------------------------------------------------------
 # Zsh syntax highlighting (should be last).
 # -----------------------------------------------------------------------------
 
